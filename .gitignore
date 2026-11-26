@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
+api_keys.json
+tunnel_config.json
+bin/
+.DS_Store
+Thumbs.db

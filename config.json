@@ -1,0 +1,51 @@
+{
+  "chrome_cdp_url": "http://127.0.0.1:9222",
+  "chrome_user_data_dir": "C:\\chrome-debug",
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8008
+  },
+  "target_url_substring": "chatgpt.com",
+  "active_preset": "chatgpt",
+  "timeout_seconds": 120,
+  "presets": {
+    "deepseek": {
+      "url_substring": "chat.deepseek.com",
+      "launch_url": "https://chat.deepseek.com/",
+      "input_selector": "textarea[placeholder*='DeepSeek'], textarea",
+      "send_button_selector": "div[role='button']:has-text('Send'), button[aria-label*='Send'], div[role='button'][aria-disabled='false']:has(svg)",
+      "stop_button_selector": "div[role='button']:has-text('Stop'), button[aria-label*='Stop']",
+      "response_selector": ".ds-message .ds-markdown, .ds-markdown",
+      "think_selector": ".ds-think-content",
+      "done_selector": ".ds-message .ds-button:has-text('Copy')"
+    },
+    "chatgpt": {
+      "url_substring": "chatgpt.com",
+      "launch_url": "https://chatgpt.com/",
+      "input_selector": "#prompt-textarea, textarea#mobile-composer-prompt, textarea[name='prompt'], div[contenteditable='true'], textarea",
+      "send_button_selector": "button[data-testid='send-button'], button[aria-label='Send prompt'], button[aria-label='Send message'], button[type='submit']",
+      "stop_button_selector": "button[data-testid='stop-button'], button[aria-label='Stop streaming'], button[aria-label='Stop generating'], button[aria-label='Stop response'], button[aria-label='Stop']",
+      "response_selector": "[data-message-author-role='assistant'] .markdown, [data-message-author-role='assistant'], section[aria-label='DIL content'], div.markdown",
+      "busy_selector": "[aria-busy='true']",
+      "done_selector": "button[data-testid='copy-turn-action-button'], button[aria-label='Copy response'], button[aria-label='Copy']"
+    },
+    "claude": {
+      "url_substring": "claude.ai",
+      "launch_url": "https://claude.ai/",
+      "input_selector": "div[contenteditable='true'], fieldset div[contenteditable='true']",
+      "send_button_selector": "button[aria-label='Send Message'], button[aria-label='Send message']",
+      "stop_button_selector": "button[aria-label='Stop Response'], button[aria-label='Stop response']",
+      "response_selector": "div.font-claude-message, [data-is-streaming]",
+      "busy_selector": "[data-is-streaming='true']",
+      "done_selector": "button[aria-label='Copy']"
+    },
+    "generic": {
+      "url_substring": "",
+      "launch_url": "about:blank",
+      "input_selector": "#prompt-textarea, textarea, div[contenteditable='true']",
+      "send_button_selector": "button[data-testid*='send'], button[aria-label*='Send'], button[type='submit']",
+      "stop_button_selector": "button[data-testid*='stop'], button[aria-label*='Stop']",
+      "response_selector": "[data-message-author-role='assistant'] .markdown, [data-message-author-role='assistant'], section[aria-label='DIL content'], .ds-markdown, .markdown, article:last-child"
+    }
+  }
+}
