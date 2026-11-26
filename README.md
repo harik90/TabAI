@@ -21,22 +21,24 @@ OpenAI-compatible Chrome CDP bridge with a Discord-styled web client, local brow
 - Google Chrome installed locally
 - Python dependencies:
   ```bash
-  pip install fastapi uvicorn playwright
+  pip install -r requirements.txt
   ```
-- Optional (for public HTTPS URLs): `cloudflared` in `PATH` or installed via `winget install Cloudflare.cloudflared`
 
 ---
 
 ## Quick Start
 
 ```bash
+git clone https://github.com/harik90/TabAI.git
+cd TabAI
+pip install -r requirements.txt
 python proxy.py
 ```
 
-On startup, TabAI:
+On startup, TabAI automatically:
 1. Checks Chrome CDP at `http://127.0.0.1:9222` and opens your active preset URL (`chatgpt.com`, `chat.deepseek.com`, or `claude.ai`) if not already open.
 2. Starts the local web UI and `/v1` API at `http://127.0.0.1:8008`.
-3. Starts the Cloudflare Quick Tunnel and logs the live `https://*.trycloudflare.com` URL.
+3. Starts Cloudflare Quick Tunnel (auto-downloads portable `cloudflared` on Windows if missing) and logs the live `https://*.trycloudflare.com` URL.
 
 ---
 

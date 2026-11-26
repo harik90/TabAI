@@ -490,10 +490,35 @@ class TunnelManager:
             os.path.join(BASE_DIR, "bin", "cloudflared.exe"),
             r"C:\Program Files\cloudflared\cloudflared.exe",
             r"C:\Program Files (x86)\cloudflared\cloudflared.exe",
+            "/usr/local/bin/cloudflared",
+            "/usr/bin/cloudflared",
         ]
         for path in candidates:
             if path and os.path.isfile(path):
                 return path
+        return None
+
+    async def ensure_binary(self) -> Optional[str]:
+        found = self.find_binary()
+        if found:
+            return found
+        if os.name == "nt":
+            target_dir = os.path.join(os.environ.get("LOCALAPPDATA", ""), "TabAI")
+            target_path = os.path.join(target_dir, "cloudflared.exe")
+            try:
+                os.makedirs(target_dir, exist_ok=True)
+                url = "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe"
+                logger.info("Downloading cloudflared binary for first-time setup...")
+                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+                def _dl():
+                    with urllib.request.urlopen(req, timeout=45) as resp, open(target_path, "wb") as out:
+                        shutil.copyfileobj(resp, out)
+                await asyncio.to_thread(_dl)
+                if os.path.isfile(target_path):
+                    logger.info("cloudflared installed to %s", target_path)
+                    return target_path
+            except Exception as e:
+                logger.warning("Auto-download for cloudflared skipped: %s", e)
         return None
 
     def is_running(self) -> bool:
@@ -588,9 +613,9 @@ class TunnelManager:
             self.last_error = ""
             self.url_event.clear()
 
-            binary = self.find_binary()
+            binary = await self.ensure_binary()
             if not binary:
-                self.last_error = "cloudflared binary not found on this machine."
+                self.last_error = "cloudflared binary not found. Install via 'winget install Cloudflare.cloudflared' or run locally."
                 raise RuntimeError(self.last_error)
 
             mode = self.cfg.get("mode", "quick")
@@ -761,9 +786,18 @@ def find_chrome_binary() -> Optional[str]:
     candidates = [
         shutil.which("chrome"),
         shutil.which("google-chrome"),
+        shutil.which("google-chrome-stable"),
+        shutil.which("chromium"),
+        shutil.which("chromium-browser"),
         r"C:\Program Files\Google\Chrome\Application\chrome.exe",
         r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
         os.path.join(os.environ.get("LOCALAPPDATA", ""), "Google", "Chrome", "Application", "chrome.exe"),
+        os.path.join(os.environ.get("PROGRAMFILES", ""), "Google", "Chrome", "Application", "chrome.exe"),
+        os.path.join(os.environ.get("PROGRAMFILES(X86)", ""), "Google", "Chrome", "Application", "chrome.exe"),
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/usr/bin/google-chrome",
+        "/usr/bin/chromium",
+        "/usr/bin/chromium-browser",
     ]
     for path in candidates:
         if path and os.path.isfile(path):
@@ -790,7 +824,9 @@ async def ensure_chrome_running(open_preset_tab: bool = True) -> Dict[str, Any]:
     cdp_url = config.get("chrome_cdp_url", "http://127.0.0.1:9222")
     parsed = urllib.parse.urlparse(cdp_url)
     cdp_port = parsed.port or 9222
-    user_data_dir = config.get("chrome_user_data_dir", r"C:\chrome-debug")
+    user_data_dir = config.get("chrome_user_data_dir", "")
+    if not user_data_dir:
+        user_data_dir = r"C:\chrome-debug" if os.name == "nt" else os.path.expanduser("~/.tabai-chrome")
     launch_url = get_active_launch_url()
     target_sub = (config.get("target_url_substring") or "").strip().lower()
 
@@ -806,7 +842,11 @@ async def ensure_chrome_running(open_preset_tab: bool = True) -> Dict[str, Any]:
         if not chrome_bin:
             raise RuntimeError("Google Chrome executable not found on this machine.")
 
-        os.makedirs(user_data_dir, exist_ok=True)
+        try:
+            os.makedirs(user_data_dir, exist_ok=True)
+        except Exception:
+            user_data_dir = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "TabAI", "chrome-debug")
+            os.makedirs(user_data_dir, exist_ok=True)
         flags = 0
         if os.name == "nt":
             flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
@@ -865,8 +905,7 @@ async def lifespan(_app: FastAPI):
 
         startup_tasks.append(asyncio.create_task(_auto_start_chrome()))
 
-    can_auto_start = tunnel_manager.find_binary() is not None
-    if not skip_tunnel and tunnel_manager.cfg.get("auto_start", True) and can_auto_start:
+    if not skip_tunnel and tunnel_manager.cfg.get("auto_start", True):
         async def _auto_start_tunnel():
             try:
                 port = int(config.get("server", {}).get("port", 8008))
